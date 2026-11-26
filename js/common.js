@@ -4,6 +4,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+// 支援壓縮過的 .glb（Draco、Meshopt，很多線上工具與 AI 3D 產生器會用）
+const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
 
 /* ---------- 方塊六面 ----------
  * 方塊座標：中心為原點、邊長 1；+X 右、+Y 上、+Z 朝向觀看者（正面）。
@@ -67,7 +72,7 @@ export async function loadModel(source) {
   let object, animations = [];
   try {
     if (ext === 'glb' || ext === 'gltf') {
-      const gltf = await new GLTFLoader(manager).loadAsync(url);
+      const gltf = await new GLTFLoader(manager).setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
       object = gltf.scene; animations = gltf.animations || [];
     } else if (ext === 'obj') {
       const loader = new OBJLoader(manager);
