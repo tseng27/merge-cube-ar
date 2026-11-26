@@ -6,6 +6,7 @@
 <title>老師設定頁</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cpath d=%22M24 4 42 14v20L24 44 6 34V14z%22 fill=%22%23e4572e%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
+<script async src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -38,6 +39,19 @@
 </style>
 </head>
 <body>
+<script>
+/* 手機除錯：程式出錯或沒啟動時，在畫面上顯示原因 */
+(function () {
+  function show(msg) {
+    var b = document.getElementById('errBanner');
+    if (!b) { b = document.createElement('div'); b.id = 'errBanner'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#8a2412;color:#fff;padding:10px 12px;border-radius:10px;font:14px/1.5 sans-serif'; document.body.appendChild(b); }
+    b.textContent = msg;
+  }
+  window.addEventListener('error', function (e) { show('發生錯誤：' + (e.message || e.type) + (e.filename ? '（' + e.filename.split('/').pop() + '）' : '') + '。請截圖給老師。'); }, true);
+  window.addEventListener('unhandledrejection', function (e) { show('發生錯誤：' + (e.reason && e.reason.message || e.reason) + '。請截圖給老師。'); });
+  setTimeout(function () { if (!window.__appReady) show('網頁程式沒有啟動。可能原因：在 LINE／FB 裡開啟、瀏覽器版本太舊，或網路擋住了 cdn.jsdelivr.net。請改用 Safari 或 Chrome，或換成手機行動網路再試一次。'); }, 12000);
+})();
+</script>
 <main class="doc">
   <p class="noprint"><a href="index.html">← 回到學生頁</a></p>
   <h1>老師設定頁</h1>
@@ -282,6 +296,7 @@ $('#btnAdmin').onclick = async () => {
     adminPw = $('#adminPw').value; adminMsg('已登入', true); await drawAdmin();
   } catch (e) { adminMsg(e.message, false); }
 };
+window.__appReady = true;
 </script>
 </body>
 </html>

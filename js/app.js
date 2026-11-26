@@ -38,6 +38,10 @@ async function refreshCubeUI() {
     hint.textContent = '檢查 Merge Cube 設定中…';
     mergeTarget = await findMergeTarget();
     if (state.cube !== 'merge') return;
+    if (!mergeTarget && !params.get('cube') && !localStorageGet('cubeChosen')) {
+      // 還沒登錄 Merge Cube 時，預設改用紙方塊，避免學生一按就失敗
+      state.cube = 'paper'; refreshCubeUI(); return;
+    }
     hint.innerHTML = mergeTarget
       ? (mergeTarget.from === 'site' ? '✅ 老師已設定好 Merge Cube，可以直接開始。' : '✅ 這台裝置已登錄 Merge Cube。')
       : '⚠️ 老師還沒登錄 Merge Cube 的六個面。請老師先到 <a href="setup.html">老師設定頁</a> 拍照登錄一次，或先改用紙方塊。';
@@ -45,7 +49,7 @@ async function refreshCubeUI() {
 }
 $('#cubeSeg').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  state.cube = b.dataset.cube; localStorageSet('cube', state.cube); refreshCubeUI();
+  state.cube = b.dataset.cube; localStorageSet('cube', state.cube); localStorageSet('cubeChosen', '1'); refreshCubeUI();
 });
 
 $('#fileInput').addEventListener('change', (e) => {
@@ -164,6 +168,7 @@ $('#place').onclick = () => { state.top = !state.top; applyTransform(); };
 
 function setStatus(text, spin = true) {
   const s = $('#status');
+  if (s.classList.contains('help')) { s.classList.remove('help'); s.innerHTML = '<div class="spinner"></div><span id="statusText"></span>'; }
   if (!text) { s.hidden = true; return; }
   s.hidden = false; $('#statusText').textContent = text;
   s.querySelector('.spinner').style.display = spin ? '' : 'none';
@@ -196,7 +201,8 @@ async function startAR() {
   const mindar = new MindARThree({
     container, imageTargetSrc: target, maxTrack: 2,
     uiLoading: 'no', uiScanning: 'no', uiError: 'no',
-    warmupTolerance: 2, missTolerance: 6,
+    warmupTolerance: 3, missTolerance: 6,
+    filterMinCF: 0.001, filterBeta: 50, // 降低 MindAR 本身的抖動
   });
   const { renderer, scene, camera } = mindar;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -217,18 +223,20 @@ async function startAR() {
     await mindar.start();
   } catch (err) {
     console.error(err);
-    setStatus(location.protocol !== 'https:' && location.hostname !== 'localhost'
-      ? '無法開啟相機：網址必須是 https:// 開頭' : '無法開啟相機。請確認瀏覽器已允許使用相機，然後重新整理。', false);
+    showCameraHelp();
     session = { stop() { try { mindar.stop(); } catch (e) { /* 忽略 */ } renderer.setAnimationLoop(null); } };
     return;
   }
   setStatus('把方塊對準鏡頭 📦');
 
-  // 追蹤：從看得到的面推算整個方塊的姿態，並做平滑
+  // 追蹤：把所有看得到的面各自推算出的方塊姿態「加權融合」，再做自適應平滑，減少跳動
   const tmp = new THREE.Matrix4();
   const pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3();
   const sPos = new THREE.Vector3(), sQuat = new THREE.Quaternion(), sScl = new THREE.Vector3();
-  let current = -1, has = false, lastSeen = 0, wantShot = false, shotResolve = null;
+  const fPos = new THREE.Vector3(), fScl = new THREE.Vector3(), fQuat = new THREE.Quaternion();
+  let has = false, lastSeen = 0, wantShot = false, shotResolve = null;
+  let pending = 0; // 連續幾幀出現「大跳動」，用來分辨真的轉動和誤判
+  const MIN_FACING = 0.3; // 太斜的面估得不準，不採用
 
   const facing = (m) => { // 該面法線朝向鏡頭的程度（1 = 正對）
     const e = m.elements; const len = Math.hypot(e[8], e[9], e[10]) || 1; return e[10] / len;
@@ -236,27 +244,62 @@ async function startAR() {
 
   renderer.setAnimationLoop(() => {
     const now = performance.now();
-    let best = -1, bestScore = -2;
+    // 1. 每個看得到的面各估一次方塊姿態
+    const cands = [];
     anchors.forEach((a, i) => {
       if (!a.group.visible) return;
-      const sc = facing(a.group.matrix) + (i === current ? 0.15 : 0); // 避免在兩面之間跳來跳去
-      if (sc > bestScore) { bestScore = sc; best = i; }
+      const f = facing(a.group.matrix);
+      if (f < MIN_FACING) return;
+      tmp.multiplyMatrices(a.group.matrix, FACE_TO_CUBE[i]);
+      const c = { i, w: f * f * f, p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() };
+      tmp.decompose(c.p, c.q, c.s);
+      cands.push(c);
     });
-    if (best >= 0) {
-      current = best;
-      tmp.multiplyMatrices(anchors[best].group.matrix, FACE_TO_CUBE[best]);
-      tmp.decompose(pos, quat, scl);
-      if (!has || now - lastSeen > 400) { sPos.copy(pos); sQuat.copy(quat); sScl.copy(scl); }
-      else { sPos.lerp(pos, 0.5); sQuat.slerp(quat, 0.5); sScl.lerp(scl, 0.5); }
+    // 兩個面的估計互相矛盾時（通常是其中一面被誤判），只採用比較正對鏡頭的那一面
+    let use = cands;
+    if (cands.length > 1) {
+      const top = cands.reduce((x, y) => (y.w > x.w ? y : x));
+      use = cands.filter((c) => c === top || c.q.angleTo(top.q) < 0.35);
+    }
+    let best = use.length ? use.reduce((x, y) => (y.w > x.w ? y : x)).i : -1;
+    if (use.length) {
+      // 2. 加權融合（四元數先對齊正負號再加權平均）
+      const ref = use.reduce((x, y) => (y.w > x.w ? y : x)).q;
+      let W = 0; fPos.set(0, 0, 0); fScl.set(0, 0, 0);
+      let qx = 0, qy = 0, qz = 0, qw = 0;
+      use.forEach((c) => {
+        const sgn = c.q.dot(ref) < 0 ? -1 : 1;
+        qx += c.q.x * c.w * sgn; qy += c.q.y * c.w * sgn; qz += c.q.z * c.w * sgn; qw += c.q.w * c.w * sgn;
+        fPos.addScaledVector(c.p, c.w); fScl.addScaledVector(c.s, c.w); W += c.w;
+      });
+      fPos.divideScalar(W); fScl.divideScalar(W); fQuat.set(qx, qy, qz, qw).normalize();
+
+      if (!has || now - lastSeen > 400) {
+        sPos.copy(fPos); sQuat.copy(fQuat); sScl.copy(fScl); pending = 0;
+      } else {
+        // 3. 突然大跳動：先等 3 幀確認不是誤判再跟上
+        const jump = fQuat.angleTo(sQuat) > 0.7 || fPos.distanceTo(sPos) > sScl.x * 1.2;
+        if (jump && ++pending < 3) {
+          // 暫時忽略這一幀
+        } else {
+          if (!jump) pending = 0;
+          // 4. 自適應平滑：小晃動用力抹平，大動作快速跟上
+          const ang = fQuat.angleTo(sQuat), dist = fPos.distanceTo(sPos) / (sScl.x || 1);
+          const speed = Math.max(ang / 0.25, dist / 0.15);
+          const k = jump ? 1 : Math.min(0.85, 0.18 + 0.6 * speed);
+          sPos.lerp(fPos, k); sQuat.slerp(fQuat, k); sScl.lerp(fScl, k);
+          if (jump) pending = 0;
+        }
+      }
       has = true; lastSeen = now;
       cubeRoot.matrix.compose(sPos, sQuat, sScl);
       cubeRoot.matrixWorldNeedsUpdate = true;
       if (!cubeRoot.visible) { cubeRoot.visible = true; setStatus(''); }
-    } else if (cubeRoot.visible && now - lastSeen > 500) {
-      cubeRoot.visible = false; current = -1;
+    } else if (cubeRoot.visible && now - lastSeen > 600) {
+      cubeRoot.visible = false; has = false;
       setStatus('把方塊對準鏡頭 📦', false);
     }
-    window.__mcar = { visibleFace: best, cubeVisible: cubeRoot.visible };
+    window.__mcar = { visibleFace: best, cubeVisible: cubeRoot.visible, q: [sQuat.x, sQuat.y, sQuat.z, sQuat.w] };
     if (mixer) mixer.update(clock.getDelta());
     renderer.render(scene, camera);
     if (wantShot) { wantShot = false; shotResolve(composite(mindar)); }
@@ -284,6 +327,39 @@ function composite(mindar) {
     parseFloat(v.style.width) * dpr, parseFloat(v.style.height) * dpr);
   ctx.drawImage(mindar.renderer.domElement, 0, 0, cv.width, cv.height);
   return cv;
+}
+
+// 相機打不開時的說明（手機常見原因）
+function showCameraHelp() {
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const inApp = /Line\/|FBAN|FBAV|Instagram|; wv\)/i.test(navigator.userAgent);
+  const box = $('#status');
+  box.hidden = false;
+  box.classList.add('help');
+  box.innerHTML = '';
+  const h = document.createElement('div');
+  const tips = [];
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost') tips.push('網址必須是 https:// 開頭。');
+  if (inApp) tips.push('你正在 App 內建的瀏覽器裡（例如 LINE、FB），這裡不能用相機。');
+  tips.push('如果出現「這個網站無法要求你授予權限」：請先關掉螢幕上的浮動視窗或泡泡（例如聊天泡泡、螢幕錄影、護眼濾鏡、懸浮球），再按「再試一次」。');
+  tips.push('從其他 App（Gmail、LINE、Claude 等）點開的網頁，請按右上角「⋮」選「在 Chrome 中開啟」，或 iPhone 選「用 Safari 開啟」。');
+  tips.push('到手機「設定 → 應用程式 → 瀏覽器 → 權限」確認相機是「允許」。');
+  h.innerHTML = '<b>相機打不開，請試試看：</b>';
+  const ol = document.createElement('ol'); ol.style.cssText = 'margin:8px 0 10px;padding-left:20px;text-align:left';
+  tips.forEach((t) => { const li = document.createElement('li'); li.textContent = t; ol.appendChild(li); });
+  h.appendChild(ol);
+  const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
+  const retry = document.createElement('button'); retry.className = 'primary'; retry.textContent = '再試一次';
+  retry.onclick = () => { backHome(); startAR(); };
+  row.appendChild(retry);
+  if (isAndroid) {
+    const a = document.createElement('a'); a.className = 'ghost'; a.style.color = '#fff'; a.style.textDecoration = 'none';
+    a.textContent = '用 Chrome 開啟';
+    a.href = 'intent://' + location.host + location.pathname + location.search + '#Intent;scheme=https;package=com.android.chrome;end';
+    row.appendChild(a);
+  }
+  h.appendChild(row);
+  box.appendChild(h);
 }
 
 /* ---------------- 3D 預覽（不用相機） ---------------- */
@@ -368,3 +444,5 @@ $('#btnShot').onclick = async () => {
 
 // 透過 QR code 開啟（網址帶 &go=ar）時直接進入 AR
 if (params.get('go') === 'ar') { $('#btnAR').classList.add('pulse'); }
+
+window.__appReady = true;
