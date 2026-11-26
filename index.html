@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>魔方作品展</title>
+<meta name="description" content="用手機鏡頭把學生自己的 3D 作品放到 Merge Cube 或紙方塊上">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cpath d=%22M24 4 42 14v20L24 44 6 34V14z%22 fill=%22%23e4572e%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "mindar-image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+} }
+</script>
+</head>
+<body>
+<!-- ============ 首頁 ============ -->
+<main id="home" class="page">
+  <header class="hero">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 48 48"><path d="M24 4 42 14v20L24 44 6 34V14z" fill="var(--accent)"/><path d="M24 4 42 14 24 24 6 14z" fill="#fff" opacity=".35"/><path d="M24 24v20L6 34V14z" fill="#000" opacity=".15"/></svg>
+    </div>
+    <div>
+      <h1>魔方作品展</h1>
+      <p class="sub">把你的 3D 作品放到方塊上，用手機轉著看</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2><span class="step">1</span>你手上的方塊是？</h2>
+    <div class="seg" role="radiogroup" id="cubeSeg">
+      <button role="radio" data-cube="merge" aria-checked="true">Merge Cube</button>
+      <button role="radio" data-cube="paper" aria-checked="false">列印的紙方塊</button>
+    </div>
+    <p class="hint" id="cubeHint"></p>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">2</span>選擇作品</h2>
+    <label class="filebtn">
+      <input type="file" id="fileInput" multiple accept=".glb,.gltf,.obj,.mtl,.stl,.bin,.png,.jpg,.jpeg,model/gltf-binary">
+      <span>📁 從手機選擇我的 3D 檔</span>
+      <small>支援 .glb（最推薦）、.gltf、.obj、.stl</small>
+    </label>
+    <div id="galleryWrap">
+      <h3>班級作品庫</h3>
+      <div id="classBar" class="chips"></div>
+      <div id="gallery" class="gallery"><p class="hint">讀取中…</p></div>
+    </div>
+    <div class="chosen" id="chosen">目前作品：<b id="chosenName">範例：小樹</b></div>
+  </section>
+
+  <section class="actions">
+    <button class="primary big" id="btnAR">📷 開始 AR</button>
+    <button class="ghost" id="btnPreview">先用 3D 預覽看看</button>
+  </section>
+  <p class="foot"><a href="upload.html">⬆ 上傳我的作品</a> · <a href="setup.html">老師設定頁</a> · <a href="print.html">列印紙方塊</a> · <a href="guide.html">使用說明</a></p>
+</main>
+
+<!-- ============ AR / 預覽 ============ -->
+<div id="stage" hidden>
+  <div id="arContainer"></div>
+  <div class="topbar">
+    <button class="round" id="btnBack" aria-label="返回">✕</button>
+    <div class="pill" id="modelPill">範例：小樹</div>
+    <button class="round" id="btnShot" aria-label="拍照">📸</button>
+  </div>
+  <div id="status" class="status">
+    <div class="spinner"></div><span id="statusText">準備相機中…</span>
+  </div>
+  <div class="panel" id="panel">
+    <div class="row">
+      <span class="lbl">大小</span>
+      <input type="range" id="size" min="0.4" max="2.4" step="0.05" value="1.2">
+    </div>
+    <div class="row btns">
+      <button id="rotX" title="前後翻轉 90°">↕ 翻轉</button>
+      <button id="rotY" title="左右轉 90°">↻ 旋轉</button>
+      <button id="rotZ" title="側倒 90°">⤾ 側倒</button>
+      <button id="place" title="放在方塊中間或上方">⬆ 放上面</button>
+    </div>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

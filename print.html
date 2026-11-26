@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>紙方塊展開圖</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cpath d=%22M24 4 42 14v20L24 44 6 34V14z%22 fill=%22%23e4572e%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<style>
+@page { size: A4 landscape; margin: 0; }
+.wrap { padding: 16px; }
+.bar { max-width: 900px; margin: 0 auto 12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+.sheet { background:#fff; max-width: 1100px; margin: 0 auto; box-shadow: 0 2px 12px rgba(0,0,0,.15); }
+.sheet svg { width:100%; height:auto; display:block; }
+.tab { fill:#ddd; stroke:#333; stroke-width:.3; }
+.tt { font-size:3px; fill:#555; text-anchor:middle; dominant-baseline:middle; font-family: "Noto Sans TC","PingFang TC","Microsoft JhengHei","WenQuanYi Zen Hei",sans-serif; }
+.fold { stroke:#fff; stroke-width:.5; stroke-dasharray:2 1.5; }
+.h { font-size:5.5px; font-weight:700; fill:#111; font-family: inherit; }
+.p { font-size:3.6px; fill:#333; }
+svg text { font-family: "Noto Sans TC","PingFang TC","Microsoft JhengHei","WenQuanYi Zen Hei",sans-serif; }
+@media print {
+  html,body { background:#fff; } .bar { display:none; } .wrap { padding:0; }
+  .sheet { box-shadow:none; max-width:none; width:297mm; height:210mm; }
+  .sheet svg { width:297mm; height:210mm; }
+}
+</style></head><body>
+<div class="wrap">
+  <div class="bar"><a href="index.html">← 回到學生頁</a><span>A4 橫向、100% 實際大小列印</span><button class="primary" onclick="print()">🖨 列印</button></div>
+  <div class="sheet"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 297 210" width="297mm" height="210mm" id="net">
+<polygon points="24.50,74.00 30.80,67.00 80.20,67.00 86.50,74.00" class="tab"/><text x="55.5" y="70.5" class="tt" transform="rotate(0 55.5 70.5)">黏貼</text><polygon points="24.50,136.00 30.80,143.00 80.20,143.00 86.50,136.00" class="tab"/><text x="55.5" y="139.5" class="tt" transform="rotate(0 55.5 139.5)">黏貼</text><polygon points="148.50,74.00 154.80,67.00 204.20,67.00 210.50,74.00" class="tab"/><text x="179.5" y="70.5" class="tt" transform="rotate(0 179.5 70.5)">黏貼</text><polygon points="148.50,136.00 154.80,143.00 204.20,143.00 210.50,136.00" class="tab"/><text x="179.5" y="139.5" class="tt" transform="rotate(0 179.5 139.5)">黏貼</text><polygon points="210.50,74.00 216.80,67.00 266.20,67.00 272.50,74.00" class="tab"/><text x="241.5" y="70.5" class="tt" transform="rotate(0 241.5 70.5)">黏貼</text><polygon points="210.50,136.00 216.80,143.00 266.20,143.00 272.50,136.00" class="tab"/><text x="241.5" y="139.5" class="tt" transform="rotate(0 241.5 139.5)">黏貼</text><polygon points="272.50,74.00 279.50,80.30 279.50,129.70 272.50,136.00" class="tab"/><text x="276.0" y="105.0" class="tt" transform="rotate(90 276.0 105.0)">黏貼</text><image href="targets/face1.png" x="86.5" y="74" width="62" height="62" preserveAspectRatio="none"/><image href="targets/face2.png" x="148.5" y="74" width="62" height="62" preserveAspectRatio="none"/><image href="targets/face3.png" x="210.5" y="74" width="62" height="62" preserveAspectRatio="none"/><image href="targets/face4.png" x="24.5" y="74" width="62" height="62" preserveAspectRatio="none"/><image href="targets/face5.png" x="86.5" y="12" width="62" height="62" preserveAspectRatio="none"/><image href="targets/face6.png" x="86.5" y="136" width="62" height="62" preserveAspectRatio="none"/><line x1="24.5" y1="74" x2="86.5" y2="74" class="fold"/><line x1="24.5" y1="136" x2="86.5" y2="136" class="fold"/><line x1="148.5" y1="74" x2="210.5" y2="74" class="fold"/><line x1="148.5" y1="136" x2="210.5" y2="136" class="fold"/><line x1="210.5" y1="74" x2="272.5" y2="74" class="fold"/><line x1="210.5" y1="136" x2="272.5" y2="136" class="fold"/><line x1="272.5" y1="74" x2="272.5" y2="136" class="fold"/><line x1="86.5" y1="74" x2="148.5" y2="74" class="fold"/><line x1="86.5" y1="136" x2="148.5" y2="136" class="fold"/><line x1="86.5" y1="74" x2="86.5" y2="136" class="fold"/><line x1="148.5" y1="74" x2="148.5" y2="136" class="fold"/><line x1="210.5" y1="74" x2="210.5" y2="136" class="fold"/>
+<text x="152" y="24" class="h">AR 紙方塊（魔方作品展）</text>
+<text x="152" y="33" class="p">1. 用厚紙或卡紙列印，選「實際大小 / 100%」</text>
+<text x="152" y="39.5" class="p">2. 沿外框剪下，所有內部線都要摺</text>
+<text x="152" y="46.0" class="p">3. 圖案朝外摺成方塊，灰色「黏貼」處上膠</text>
+<text x="152" y="52.5" class="p">4. 圖案別被膠帶蓋住，表面越平越好追蹤</text>
+<text x="152" y="158" class="p">方塊邊長 6.2 cm。數字 1–6 只是編號，</text>
+<text x="152" y="164.5" class="p">追蹤靠的是整面圖案，請勿塗改。</text>
+</svg></div>
+</div></body></html>

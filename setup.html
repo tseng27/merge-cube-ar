@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>老師設定頁</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cpath d=%22M24 4 42 14v20L24 44 6 34V14z%22 fill=%22%23e4572e%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "mindar-image": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js"
+} }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  .faces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+  .slot { border: 2px solid var(--line); border-radius: 12px; padding: 6px; text-align: center; background: transparent; color: var(--ink); }
+  .slot.cur { border-color: var(--accent); background: var(--accent-soft); }
+  .slot .th { aspect-ratio: 1; border-radius: 8px; background: var(--bg) center/cover no-repeat; display: grid; place-items: center; color: var(--muted); font-size: 1.6rem; }
+  .slot .lb { font-weight: 600; font-size: .9rem; margin-top: 4px; }
+  .cam { position: relative; width: 100%; max-width: 420px; aspect-ratio: 1; margin: 0 auto; background: #111; border-radius: 14px; overflow: hidden; }
+  .cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cam .guide { position: absolute; inset: 10%; border: 3px solid #fff; border-radius: 6px; box-shadow: 0 0 0 999px rgba(0,0,0,.45); pointer-events: none; }
+  .cam .guide::after { content: "⬆ 上"; position: absolute; top: -30px; left: 50%; transform: translateX(-50%); color: #fff; font-weight: 700; font-size: .9rem; }
+  .cam .msg { position: absolute; inset: 0; display: grid; place-items: center; color: #ddd; text-align: center; padding: 20px; }
+  .instr { font-size: 1.05rem; font-weight: 600; margin: 12px 0; min-height: 3em; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .bar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 10px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  .qrs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+  .qr { border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; background: #fff; color: #111; break-inside: avoid; }
+  .qr img { width: 100%; height: auto; image-rendering: pixelated; }
+  .qr b { display: block; overflow-wrap: anywhere; }
+  .steps-fig { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; font-size: .78rem; text-align: center; color: var(--muted); }
+  @media print { .noprint { display: none !important; } body { background: #fff; } .card { border: 0; } }
+</style>
+</head>
+<body>
+<main class="doc">
+  <p class="noprint"><a href="index.html">← 回到學生頁</a></p>
+  <h1>老師設定頁</h1>
+  <p class="sub">登錄 Merge Cube 只要做一次。完成後把產生的檔案放上網站，全班的手機都能用。</p>
+
+  <section class="card noprint" id="reg">
+    <h2><span class="step">1</span>拍照登錄 Merge Cube 六個面</h2>
+    <p class="hint">在光線均勻、不反光的地方，把方塊放在桌上，讓每一面<b>剛好填滿白框</b>再拍。拍攝順序與轉動方向很重要，請照下方提示做；系統會依這個順序算出方塊的方向。</p>
+    <div class="faces" id="slots"></div>
+    <div class="cam" id="cam">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="guide"></div>
+      <div class="msg" id="camMsg">按「開啟相機」開始</div>
+    </div>
+    <p class="instr" id="instr"></p>
+    <div class="row2">
+      <button class="ghost" id="btnCam">開啟相機</button>
+      <button class="primary" id="btnSnap" disabled>📸 拍下這一面</button>
+    </div>
+    <div class="row2">
+      <label class="ghost" style="text-align:center">🖼 改用照片檔<input type="file" id="upload" accept="image/*" hidden></label>
+      <button class="ghost" id="btnReset">全部重拍</button>
+    </div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+    <button class="primary big" id="btnCompile" style="width:100%" disabled>產生 Merge Cube 追蹤檔</button>
+    <div class="bar" hidden id="bar"><i></i></div>
+    <p class="hint" id="compileMsg"></p>
+    <div id="done" hidden>
+      <div class="note">
+        <p>✅ 完成！這台裝置已經可以使用 Merge Cube。<a href="index.html?cube=merge">馬上測試</a></p>
+        <p>要讓<b>全班</b>都能用：下載 <code>merge-cube.mind</code>，上傳到網站的 <code>targets</code> 資料夾（GitHub 網頁上拖曳上傳即可）。</p>
+        <button class="primary" id="btnDownload">⬇ 下載 merge-cube.mind</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="step">2</span>給學生掃的 QR Code</h2>
+    <p class="hint noprint">可直接列印貼在教室，學生掃了就會打開對應的作品。網址取自你目前開啟這頁的網址，請在正式網站（https）上列印。</p>
+    <div class="row2 noprint" style="margin-bottom:12px">
+      <button class="ghost" id="cubeType">方塊：Merge Cube</button>
+      <button class="primary" onclick="print()">🖨 列印 QR Code</button>
+    </div>
+    <div class="qrs" id="qrs"></div>
+  </section>
+  <section class="card noprint" id="adminSec">
+    <h2><span class="step">3</span>管理學生上傳的作品</h2>
+    <p class="hint" id="adminOff">還沒設定雲端網址（js/config.js）。設定方式請看 <a href="guide.html#cloud">使用說明第五節</a>。</p>
+    <div id="adminOn" hidden>
+      <label class="field"><span>老師密碼（Apps Script 裡的 ADMIN_PASSWORD）</span><input type="password" id="adminPw"></label>
+      <button class="primary" id="btnAdmin">登入管理</button>
+      <div id="adminOut"></div>
+      <div id="adminList"></div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+import { FACES, idbGet, idbSet, loadGallery } from './js/common.js';
+import { cloudEnabled, cloudList, cloudPost, workLabel } from './js/cloud.js';
+const $ = (s) => document.querySelector(s);
+
+/* ---------- 拍攝順序說明 ---------- */
+const HOW = [
+  '① 正面：任選一面當正面，擺正後拍。之後都以這個擺法為準。',
+  '② 右面：從正面的擺法，把方塊「向左轉 90°」，原本右邊的面轉到前面。',
+  '③ 背面：再向左轉 90°。',
+  '④ 左面：再向左轉 90°。',
+  '⑤ 上面：先轉回正面的擺法，再把方塊「往自己的方向翻」，讓上面朝向鏡頭（原本的正面會朝下）。',
+  '⑥ 底面：轉回正面的擺法，把方塊「往遠離自己的方向翻」，讓底面朝向鏡頭（原本的正面會朝上）。',
+];
+const shots = new Array(6).fill(null); // dataURL
+let cur = 0;
+
+function renderSlots() {
+  const box = $('#slots'); box.innerHTML = '';
+  FACES.forEach((f, i) => {
+    const b = document.createElement('button');
+    b.className = 'slot' + (i === cur ? ' cur' : '');
+    b.innerHTML = `<div class="th">${shots[i] ? '' : i + 1}</div><div class="lb">${i + 1} ${f.name}${shots[i] ? ' ✓' : ''}</div>`;
+    if (shots[i]) b.querySelector('.th').style.backgroundImage = `url(${shots[i]})`;
+    b.onclick = () => { cur = i; renderSlots(); };
+    box.appendChild(b);
+  });
+  $('#instr').textContent = HOW[cur];
+  $('#btnCompile').disabled = shots.some((s) => !s);
+}
+
+/* ---------- 相機 ---------- */
+const video = $('#video');
+$('#btnCam').onclick = async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 1280 } } });
+    video.srcObject = stream; await video.play();
+    $('#camMsg').hidden = true; $('#btnSnap').disabled = false; $('#btnCam').hidden = true;
+  } catch (e) {
+    $('#camMsg').textContent = '無法開啟相機。請確認網址是 https:// 並允許使用相機；也可以改用照片檔。';
+  }
+};
+function cropFromVideo() {
+  const B = $('#cam').clientWidth, vw = video.videoWidth, vh = video.videoHeight;
+  const k = Math.max(B / vw, B / vh), ox = (B - vw * k) / 2, oy = (B - vh * k) / 2;
+  const sx = (0.1 * B - ox) / k, sy = (0.1 * B - oy) / k, ss = (0.8 * B) / k;
+  return toSquare(video, sx, sy, ss);
+}
+function toSquare(src, sx, sy, ss) {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  c.getContext('2d').drawImage(src, sx, sy, ss, ss, 0, 0, 512, 512);
+  return c.toDataURL('image/jpeg', 0.92);
+}
+function store(dataUrl) {
+  shots[cur] = dataUrl;
+  idbSet('faces', shots.slice()).catch(() => {});
+  const next = shots.findIndex((s) => !s);
+  cur = next >= 0 ? next : cur;
+  renderSlots();
+}
+$('#btnSnap').onclick = () => store(cropFromVideo());
+$('#upload').onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => { // 取中央正方形（照片請先裁成只有這一面）
+    const s = Math.min(img.width, img.height);
+    store(toSquare(img, (img.width - s) / 2, (img.height - s) / 2, s));
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(f); e.target.value = '';
+};
+$('#btnReset').onclick = () => { shots.fill(null); cur = 0; idbSet('faces', shots.slice()).catch(() => {}); renderSlots(); };
+
+/* ---------- 編譯 ---------- */
+let mindBuf = null;
+$('#btnCompile').onclick = async () => {
+  $('#btnCompile').disabled = true; $('#bar').hidden = false; $('#done').hidden = true;
+  $('#compileMsg').textContent = '處理中，約需 20–60 秒，請不要關閉這頁…';
+  try {
+    const { Compiler } = await import('mindar-image');
+    const imgs = await Promise.all(shots.map((s) => new Promise((res, rej) => {
+      const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = s;
+    })));
+    const compiler = new Compiler();
+    await compiler.compileImageTargets(imgs, (p) => { $('#bar i').style.width = Math.min(100, p) + '%'; });
+    mindBuf = await compiler.exportData();
+    await idbSet('merge-cube.mind', mindBuf);
+    $('#compileMsg').textContent = '';
+    $('#done').hidden = false;
+  } catch (e) {
+    console.error(e);
+    $('#compileMsg').textContent = '產生失敗：' + (e && e.message ? e.message : e);
+  }
+  $('#btnCompile').disabled = false;
+};
+$('#btnDownload').onclick = async () => {
+  const buf = mindBuf || await idbGet('merge-cube.mind');
+  if (!buf) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([buf], { type: 'application/octet-stream' }));
+  a.download = 'merge-cube.mind'; a.click();
+};
+
+/* ---------- QR ---------- */
+let qrCube = 'merge';
+function qrImg(text) {
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  return q.createDataURL(6, 2);
+}
+async function renderQR() {
+  const base = new URL('index.html', location.href);
+  const box = $('#qrs'); box.innerHTML = '';
+  const add = (title, sub, url) => {
+    const d = document.createElement('div'); d.className = 'qr';
+    d.innerHTML = `<img alt=""><b></b><small></small>`;
+    d.querySelector('img').src = qrImg(url);
+    d.querySelector('b').textContent = title; d.querySelector('small').textContent = sub;
+    box.appendChild(d);
+  };
+  const u0 = new URL(base); u0.searchParams.set('cube', qrCube);
+  add('魔方作品展', '選自己的作品', u0.href);
+  const list = await loadGallery();
+  list.forEach((it) => {
+    const u = new URL(base);
+    u.searchParams.set('cube', qrCube); u.searchParams.set('model', it.url);
+    u.searchParams.set('name', it.name); u.searchParams.set('go', 'ar');
+    add(it.name, it.author || '', u.href);
+  });
+  if (cloudEnabled()) {
+    try {
+      (await cloudList()).forEach((w) => {
+        const u = new URL(base);
+        u.searchParams.set('cube', qrCube); u.searchParams.set('work', w.id); u.searchParams.set('go', 'ar');
+        add(w.title, workLabel(w), u.href);
+      });
+    } catch (e) { console.warn(e); }
+  }
+}
+$('#cubeType').onclick = () => {
+  qrCube = qrCube === 'merge' ? 'paper' : 'merge';
+  $('#cubeType').textContent = '方塊：' + (qrCube === 'merge' ? 'Merge Cube' : '紙方塊');
+  renderQR();
+};
+
+/* ---------- 啟動 ---------- */
+const saved = await idbGet('faces');
+if (Array.isArray(saved)) saved.forEach((s, i) => { shots[i] = s; });
+const first = shots.findIndex((s) => !s); cur = first >= 0 ? first : 0;
+renderSlots();
+if (await idbGet('merge-cube.mind')) { $('#done').hidden = false; }
+renderQR();
+
+/* ---------- 管理學生作品 ---------- */
+if (cloudEnabled()) { $('#adminOff').hidden = true; $('#adminOn').hidden = false; }
+let adminPw = '';
+function adminMsg(t, ok) { const d = document.createElement('div'); d.className = 'msg ' + (ok ? 'ok' : 'err'); d.textContent = t; $('#adminOut').replaceChildren(d); }
+async function drawAdmin() {
+  const list = await cloudList();
+  const box = $('#adminList'); box.innerHTML = '';
+  const p = document.createElement('p'); p.className = 'hint'; p.textContent = `共 ${list.length} 件作品。刪除後學生可以重新上傳（也等於幫忘記 PIN 的同學重設）。`;
+  box.appendChild(p);
+  const t = document.createElement('table');
+  t.innerHTML = '<tr><th>班級座號</th><th>作品</th><th>上傳時間</th><th></th></tr>';
+  list.forEach((w) => {
+    const tr = document.createElement('tr');
+    const td = (txt) => { const c = document.createElement('td'); c.textContent = txt; tr.appendChild(c); return c; };
+    td(workLabel(w)); td(`${w.title}（${(w.size / 1048576).toFixed(1)} MB）`);
+    td(new Date(w.updated).toLocaleString('zh-TW'));
+    const c = td(''); const view = document.createElement('a'); view.href = 'index.html?work=' + encodeURIComponent(w.id); view.textContent = '看';
+    const del = document.createElement('button'); del.className = 'ghost'; del.textContent = '刪除'; del.style.padding = '4px 10px'; del.style.marginLeft = '8px';
+    del.onclick = async () => {
+      if (!confirm(`刪除 ${workLabel(w)} 的「${w.title}」？`)) return;
+      try { await cloudPost({ action: 'delete', admin: adminPw, cls: w.cls, seat: w.seat }); adminMsg('已刪除', true); drawAdmin(); }
+      catch (e) { adminMsg(e.message, false); }
+    };
+    c.append(view, del);
+    t.appendChild(tr);
+  });
+  const wrap = document.createElement('div'); wrap.className = 'tablewrap'; wrap.appendChild(t); box.appendChild(wrap);
+}
+$('#btnAdmin').onclick = async () => {
+  try {
+    const r = await cloudPost({ action: 'adminCheck', admin: $('#adminPw').value });
+    if (!r.ok) throw new Error('老師密碼錯誤');
+    adminPw = $('#adminPw').value; adminMsg('已登入', true); await drawAdmin();
+  } catch (e) { adminMsg(e.message, false); }
+};
+</script>
+</body>
+</html>

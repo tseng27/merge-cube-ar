@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使用說明</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cpath d=%22M24 4 42 14v20L24 44 6 34V14z%22 fill=%22%23e4572e%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="doc">
+  <p><a href="index.html">← 回到學生頁</a></p>
+  <h1>魔方作品展：教師使用說明</h1>
+  <p class="sub">讓學生用手機鏡頭，把自己做的 3D 作品「拿」在手上的 Merge Cube（或列印的紙方塊）上轉著看。免安裝 App，用手機瀏覽器就能開。</p>
+
+  <h2>一、你需要什麼</h2>
+  <ul>
+    <li><b>方塊</b>：Merge Cube，或用本站的 <a href="print.html">紙方塊展開圖</a> 自己印（厚紙、A4 橫向、100% 實際大小）。</li>
+    <li><b>手機或平板</b>：iPhone / iPad 用 Safari，Android 用 Chrome。</li>
+    <li><b>一個 https 網址</b>：相機只能在 https 網站上開啟，所以這個資料夾要放到網路上（見第二節，免費、做一次即可）。</li>
+  </ul>
+  <p class="note">⚠️ 請學生<b>不要從 LINE、Facebook 裡直接點開</b>網址：這些 App 的內建瀏覽器常常不能開相機。請按右上角「用預設瀏覽器開啟」，或直接掃 QR Code。</p>
+
+  <h2>二、把網站放上網（做一次）</h2>
+  <h3>方法 A：GitHub Pages（推薦，之後新增作品最方便）</h3>
+  <ol>
+    <li>到 github.com 註冊並登入。</li>
+    <li>右上角「＋」→「New repository」，名稱例如 <code>cube</code>，選 <b>Public</b>，按「Create repository」。</li>
+    <li>在新的儲存庫頁面按「uploading an existing file」，把這個資料夾裡<b>所有檔案與資料夾</b>一起拖進去，按「Commit changes」。</li>
+    <li>到「Settings」→ 左側「Pages」→「Branch」選 <code>main</code>、資料夾選 <code>/ (root)</code> → Save。</li>
+    <li>等 1–2 分鐘，網址會是 <code>https://你的帳號.github.io/cube/</code>。</li>
+  </ol>
+  <h3>方法 B：Netlify Drop（最快，但之後更新要整包重拖）</h3>
+  <p>打開 app.netlify.com/drop，把整個資料夾拖進去，就會得到一個 https 網址。</p>
+
+  <h2>三、登錄 Merge Cube（做一次）</h2>
+  <p>為了不散布 Merge 公司的圖案，本網站不內建 Merge Cube 的圖。請老師用自己的方塊拍照登錄一次：</p>
+  <ol>
+    <li>用手機打開網站的 <a href="setup.html">老師設定頁</a>。</li>
+    <li>依畫面提示依序拍 6 面：正面 → 向左轉拍右面、背面、左面 → 轉回正面往自己翻拍上面 → 往外翻拍底面。每一面要<b>剛好填滿白框</b>，光線均勻、不要反光。</li>
+    <li>按「產生 Merge Cube 追蹤檔」，等約半分鐘。</li>
+    <li>按「下載 merge-cube.mind」，再把這個檔案上傳到儲存庫的 <code>targets</code> 資料夾（GitHub 網頁進入 targets →「Add file」→「Upload files」）。</li>
+  </ol>
+  <p>上傳後全班手機選「Merge Cube」就能用。若追蹤效果不好，通常是某一面拍歪或反光，回設定頁點那一格重拍、重新產生即可。</p>
+
+  <h2>四、學生如何匯出 3D 作品</h2>
+  <p>最推薦 <b>.glb</b>：一個檔案就包含顏色與貼圖。也支援 <b>.obj</b>、<b>.stl</b>（3D 列印檔，沒有顏色會顯示成藍色）。</p>
+  <div class="tablewrap"><table>
+    <tr><th>軟體</th><th>匯出方式</th></tr>
+    <tr><td>Tinkercad</td><td>右上角「匯出」→ 選 <b>.GLB</b>（保留顏色）；沒有的話選 .OBJ 或 .STL。下載的若是 .zip 要先解壓縮。</td></tr>
+    <tr><td>Blender</td><td>檔案 → 匯出 → glTF 2.0，格式選「glTF Binary (.glb)」。</td></tr>
+    <tr><td>Nomad Sculpt（平板）</td><td>檔案 → 匯出 → 選 glTF / .glb。</td></tr>
+    <tr><td>其他 3D 列印、建模軟體</td><td>匯出 .stl 或 .obj。</td></tr>
+  </table></div>
+  <p>檔案建議小於 10 MB，手機才順。若方向躺倒或倒立，AR 畫面下方的「翻轉 / 旋轉 / 側倒」可以轉正；「大小」拉桿可以調大小；「放上面」讓作品站在方塊頂端。</p>
+
+  <h2 id="cloud">五、讓學生自己上傳、替換、刪除作品（存在老師的 Google 雲端硬碟）</h2>
+  <p>設定一次後，學生在「<a href="upload.html">上傳我的作品</a>」頁輸入<b>班級、座號、自己設的 PIN 碼</b>和<b>老師給的上傳通關碼</b>就能上傳。學生不需要 Google 帳號。每位同學一件作品，再上傳一次就會取代舊的，也能自己刪除。作品會存在老師雲端硬碟的「魔方作品展-學生作品」資料夾。</p>
+  <h3>設定步驟（約 10 分鐘，只做一次）</h3>
+  <ol>
+    <li>用老師的 Google 帳號打開 <b>script.google.com</b>，按「新專案」。</li>
+    <li>把編輯區原本的內容全部刪掉，貼上網站資料夾裡 <code>apps-script/Code.gs</code> 的全部內容。</li>
+    <li>修改最上面兩行：<code>UPLOAD_CODE</code> 改成要告訴學生的上傳通關碼，<code>ADMIN_PASSWORD</code> 改成只有老師知道的密碼。按 💾 儲存，專案名稱可取「魔方作品展」。</li>
+    <li>上方函式選單選 <code>setup</code>，按「執行」。第一次會要求授權：選你的帳號 →「進階」→「前往（不安全）」→「允許」。出現這個警告是因為程式是你自己建立的，屬正常現象。</li>
+    <li>右上角「部署」→「新增部署作業」→ 左邊齒輪選「網頁應用程式」：執行身分選「<b>我</b>」，誰可以存取選「<b>所有人</b>」→ 按「部署」，複製「網頁應用程式網址」（以 <code>/exec</code> 結尾）。</li>
+    <li>到 GitHub 儲存庫打開 <code>js/config.js</code>，按鉛筆圖示編輯，把網址貼進 <code>CLOUD_URL = ''</code> 的引號中間，按「Commit changes」。</li>
+    <li>等 1–2 分鐘，打開網站的「上傳我的作品」頁測試一次。</li>
+  </ol>
+  <p class="note">⚠️ 學校的 Google Workspace 帳號有時不允許選「所有人」。如果沒有這個選項，請改用個人 Gmail 帳號做上面的步驟。</p>
+  <h3>老師日常管理</h3>
+  <ul>
+    <li>到 <a href="setup.html">老師設定頁</a> 第 3 區，輸入老師密碼，就能看到所有作品並刪除不適當的作品。</li>
+    <li><b>學生忘記 PIN</b>：老師把那位同學的作品刪掉，他就能用新的 PIN 重新上傳。</li>
+    <li>請用設定頁刪除，<b>不要直接在雲端硬碟裡刪檔</b>，否則作品清單還會留著那一筆。</li>
+    <li>想改通關碼或密碼：在 Apps Script 改好後，按「部署」→「管理部署作業」→ 鉛筆 → 版本選「新版本」→「部署」。網址不會變。</li>
+    <li>新學期清空：在設定頁逐一刪除，或在 Apps Script 建一個新專案重新部署，並更新 <code>js/config.js</code> 的網址。</li>
+  </ul>
+  <p>容量：Google 雲端硬碟免費 15 GB，100 位同學每人 5 MB 約只用 0.5 GB。從雲端開啟作品會比放在網站上慢幾秒。</p>
+
+  <h2>六、學生怎麼看自己的作品</h2>
+  <h3>方式 1：用自己手機裡的檔案（不用老師處理）</h3>
+  <ol>
+    <li>學生把 .glb 存到手機（例如從 Google Classroom、雲端硬碟下載）。</li>
+    <li>打開網站 → 選方塊種類 →「從手機選擇我的 3D 檔」→「開始 AR」→ 允許使用相機。</li>
+    <li>把方塊放到鏡頭前 20–40 公分，轉動方塊，作品就會跟著轉。按 📸 可以拍照存下來。</li>
+  </ol>
+  <h3>方式 2：學生自己上傳（見第五節），作品會出現在首頁的班級作品庫，可依班級篩選</h3>
+  <h3>方式 3：老師放進網站的 models 資料夾</h3>
+  <ol>
+    <li>老師收齊作品，建議檔名寫成「座號-姓名-作品名.glb」，例如 <code>05-王小明-城堡.glb</code>。</li>
+    <li>上傳到儲存庫的 <code>models</code> 資料夾。架在 GitHub Pages 時，<b>首頁會自動列出</b>資料夾裡的作品，不用改任何設定（約 5 分鐘內更新）。</li>
+    <li>想顯示漂亮的名稱或作者，可以編輯 <code>models/models.json</code>：<br>
+      <code>{ "name": "城堡", "author": "王小明", "file": "05-王小明-城堡.glb" }</code></li>
+    <li>到 <a href="setup.html">老師設定頁</a> 下方可以印出每件作品的 QR Code，學生一掃就直接打開那件作品。</li>
+  </ol>
+  <p class="note">⚠️ 放在 Public 儲存庫的檔案任何人都看得到。請只用座號或名字，不要放學生的完整個資或照片。</p>
+
+  <h2>七、沒有方塊也能看</h2>
+  <p>首頁按「先用 3D 預覽看看」，可以用手指旋轉、縮放作品（半透明方塊只是示意大小），適合先檢查方向和大小。</p>
+
+  <h2>八、常見問題</h2>
+  <div class="tablewrap"><table>
+    <tr><th>狀況</th><th>處理方式</th></tr>
+    <tr><td>相機打不開</td><td>確認網址是 https 開頭；不要在 LINE / FB 內開；到手機設定允許瀏覽器使用相機後重新整理。</td></tr>
+    <tr><td>一直顯示「把方塊對準鏡頭」</td><td>光線要充足、不要逆光；手指別蓋住圖案；方塊不要太遠。選錯方塊種類也會這樣。</td></tr>
+    <tr><td>作品會抖或跳一下</td><td>轉到兩面交界時會換面追蹤，屬正常現象；轉慢一點會更穩。</td></tr>
+    <tr><td>作品沒有顏色</td><td>.stl 本來就沒有顏色；.obj 需要同時選 .mtl 檔。改用 .glb 最簡單。</td></tr>
+    <tr><td>模型讀取失敗</td><td>.gltf 需要同時選 .bin 與貼圖檔；建議改匯出 .glb。檔案太大（超過 30 MB）手機可能讀不動。</td></tr>
+  </table></div>
+
+  <h2>九、技術說明（給資訊老師）</h2>
+  <p>本網站使用 MindAR 影像追蹤（六面各為一個追蹤目標，最多同時追兩面），由看到的面推算整個方塊的位置與方向，再用 three.js 繪出模型。所有處理都在學生手機上完成，不會上傳相機畫面。網址加上 <code>?debug=1</code> 會畫出方塊外框，可檢查對位是否準確。</p>
+</main>
+</body>
+</html>

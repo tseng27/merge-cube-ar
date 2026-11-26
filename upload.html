@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>上傳我的作品</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cpath d=%22M24 4 42 14v20L24 44 6 34V14z%22 fill=%22%23e4572e%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<main class="page">
+  <p><a href="index.html">← 回到魔方作品展</a></p>
+  <h1>上傳我的作品</h1>
+  <p class="sub">每位同學可以放一件作品。之後想換作品，用同一個 PIN 碼再上傳一次就會取代；也可以自己刪除。</p>
+
+  <div id="off" class="msg err" hidden>老師還沒開啟上傳功能（還沒設定雲端網址）。請先找老師把作品交給他。</div>
+
+  <form id="form" class="card" autocomplete="off">
+    <div class="grid2">
+      <label class="field"><span>班級</span><input type="text" id="cls" placeholder="例如 701" required maxlength="12"></label>
+      <label class="field"><span>座號</span><input type="tel" id="seat" placeholder="例如 5" required maxlength="12" inputmode="numeric"></label>
+    </div>
+    <label class="field"><span>我的 PIN 碼（4～8 位數字，自己記住）</span>
+      <input type="password" id="pin" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" required placeholder="第一次上傳時自己設定">
+    </label>
+    <button type="button" class="ghost" id="btnCheck" style="width:100%">🔍 查看我目前的作品</button>
+    <div id="mine"></div>
+
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+    <label class="field"><span>作品名稱</span><input type="text" id="title" maxlength="40" placeholder="例如 未來城堡"></label>
+    <label class="field"><span>顯示的名字（可不填）</span><input type="text" id="author" maxlength="20" placeholder="例如 小明"></label>
+    <label class="filebtn" style="margin-bottom:12px">
+      <input type="file" id="file" accept=".glb,.obj,.stl">
+      <span id="fileName">📁 選擇 3D 檔</span>
+      <small>.glb（最推薦）、.obj、.stl，最大 15 MB</small>
+    </label>
+    <label class="field"><span>上傳通關碼（老師會告訴你）</span><input type="text" id="code" maxlength="20" required></label>
+    <button type="submit" class="primary big" id="btnUp" style="width:100%">⬆ 上傳 / 取代我的作品</button>
+    <div id="out"></div>
+    <button type="button" class="ghost" id="btnDel" style="width:100%;margin-top:14px">🗑 刪除我的作品</button>
+  </form>
+</main>
+
+<script type="module">
+import { loadModel } from './js/common.js';
+import { cloudEnabled, cloudPost, fileToBase64 } from './js/cloud.js';
+const $ = (s) => document.querySelector(s);
+const MAX_MB = 15;
+
+if (!cloudEnabled()) { $('#off').hidden = false; $('#form').querySelectorAll('input,button').forEach((x) => { x.disabled = true; }); }
+
+// 記住班級、座號、名字（不記 PIN）
+const remember = ['cls', 'seat', 'author'];
+remember.forEach((k) => { try { $('#' + k).value = localStorage.getItem('mcar:up:' + k) || ''; } catch (e) { /* 忽略 */ } });
+const save = () => remember.forEach((k) => { try { localStorage.setItem('mcar:up:' + k, $('#' + k).value.trim()); } catch (e) { /* 忽略 */ } });
+
+function show(box, text, ok, html) {
+  const d = document.createElement('div'); d.className = 'msg ' + (ok ? 'ok' : 'err');
+  d.textContent = text;
+  if (html) d.appendChild(html);
+  $(box).replaceChildren(d);
+}
+function who() {
+  const cls = $('#cls').value.trim(), seat = $('#seat').value.trim(), pin = $('#pin').value.trim();
+  if (!cls || !seat) throw new Error('請先填班級和座號');
+  if (!/^\d{4,8}$/.test(pin)) throw new Error('PIN 碼要 4～8 位數字');
+  return { cls, seat, pin };
+}
+function arLink(id) {
+  const a = document.createElement('a');
+  a.href = 'index.html?work=' + encodeURIComponent(id);
+  a.textContent = ' 👉 用 AR 看看';
+  return a;
+}
+
+$('#file').onchange = () => {
+  const f = $('#file').files[0];
+  $('#fileName').textContent = f ? '📄 ' + f.name : '📁 選擇 3D 檔';
+  if (f && !$('#title').value) $('#title').value = f.name.replace(/\.(glb|obj|stl)$/i, '').slice(0, 40);
+};
+
+$('#btnCheck').onclick = async () => {
+  try {
+    const w = who(); save();
+    $('#mine').replaceChildren(Object.assign(document.createElement('p'), { className: 'hint', textContent: '查詢中…' }));
+    const r = await cloudPost({ action: 'check', cls: w.cls, seat: w.seat, pin: w.pin });
+    if (!r.exists) return show('#mine', '你還沒有上傳作品。', true);
+    if (!r.pinOk) return show('#mine', '這個座號已經有作品，但 PIN 碼不對。忘記 PIN 請找老師。', false);
+    const t = new Date(r.work.updated);
+    show('#mine', `目前作品：「${r.work.title}」（${(r.work.size / 1048576).toFixed(1)} MB，${t.toLocaleString('zh-TW')} 上傳）`, true, arLink(r.work.id));
+  } catch (e) { show('#mine', e.message, false); }
+};
+
+$('#form').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const btn = $('#btnUp');
+  try {
+    const w = who(); save();
+    const f = $('#file').files[0];
+    if (!f) throw new Error('請選擇 3D 檔');
+    const ext = (f.name.split('.').pop() || '').toLowerCase();
+    if (!['glb', 'obj', 'stl'].includes(ext)) throw new Error('只接受 .glb、.obj、.stl（.gltf 請改匯出 .glb）');
+    if (f.size > MAX_MB * 1048576) throw new Error(`檔案 ${(f.size / 1048576).toFixed(1)} MB，超過 ${MAX_MB} MB 上限。請減少面數或貼圖再匯出。`);
+    if (!$('#code').value.trim()) throw new Error('請輸入上傳通關碼');
+    btn.disabled = true; btn.textContent = '檢查檔案中…';
+    try { await loadModel({ files: [f] }); } catch (e) { throw new Error('這個檔案打不開：' + e.message); }
+    btn.textContent = '上傳中…（請不要關閉）';
+    const data = await fileToBase64(f);
+    const r = await cloudPost({
+      action: 'upload', cls: w.cls, seat: w.seat, pin: w.pin, code: $('#code').value.trim(),
+      title: $('#title').value.trim(), author: $('#author').value.trim(), ext, data,
+    });
+    show('#out', r.replaced ? '✅ 已取代成新作品！' : '✅ 上傳成功！', true, arLink(r.id));
+    $('#mine').replaceChildren();
+  } catch (e) { show('#out', e.message, false); }
+  btn.disabled = false; btn.textContent = '⬆ 上傳 / 取代我的作品';
+};
+
+$('#btnDel').onclick = async () => {
+  try {
+    const w = who();
+    if (!confirm(`確定要刪除 ${w.cls} 班 ${w.seat} 號的作品嗎？刪除後無法復原。`)) return;
+    await cloudPost({ action: 'delete', cls: w.cls, seat: w.seat, pin: w.pin });
+    show('#out', '已刪除你的作品。', true);
+    $('#mine').replaceChildren();
+  } catch (e) { show('#out', e.message, false); }
+};
+</script>
+</body>
+</html>
