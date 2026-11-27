@@ -44,10 +44,10 @@
 (function () {
   function show(msg) {
     var b = document.getElementById('errBanner');
-    if (!b) { b = document.createElement('div'); b.id = 'errBanner'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#8a2412;color:#fff;padding:10px 12px;border-radius:10px;font:14px/1.5 sans-serif'; document.body.appendChild(b); }
+    if (!b) { b = document.createElement('div'); b.id = 'errBanner'; b.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#8a2412;color:#fff;padding:10px 12px;border-radius:10px;font:14px/1.5 sans-serif'; document.body.appendChild(b); }
     b.textContent = msg;
   }
-  window.addEventListener('error', function (e) { show('發生錯誤：' + (e.message || e.type) + (e.filename ? '（' + e.filename.split('/').pop() + '）' : '') + '。請截圖給老師。'); }, true);
+  window.addEventListener('error', function (e) { var t = e.target; if (!e.message && !(t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK'))) return; show('發生錯誤：' + (e.message || ('無法載入 ' + (t.src || t.href || '').split('/').slice(-2).join('/'))) + (e.filename ? '（' + e.filename.split('/').pop() + '）' : '') + '。請截圖給老師。'); }, true);
   window.addEventListener('unhandledrejection', function (e) { show('發生錯誤：' + (e.reason && e.reason.message || e.reason) + '。請截圖給老師。'); });
   setTimeout(function () { if (!window.__appReady) show('網頁程式沒有啟動。可能原因：在 LINE／FB 裡開啟、瀏覽器版本太舊，或網路擋住了 cdn.jsdelivr.net。請改用 Safari 或 Chrome，或換成手機行動網路再試一次。'); }, 12000);
 })();

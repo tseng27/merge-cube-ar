@@ -196,10 +196,13 @@ async function startAR() {
   $('#modelPill').textContent = state.loaded.name;
 
   setStatus('開啟相機中…（請按「允許」）');
+  // 先自己試開相機，取得確切的錯誤原因，也選好可用的鏡頭
+  let camId = null;
+  try { camId = await cameraCheck(); } catch (err) { console.error(err); showCameraHelp(err); session = { stop() {} }; return; }
   const { MindARThree } = await import('mindar-image-three');
   const container = $('#arContainer');
   const mindar = new MindARThree({
-    container, imageTargetSrc: target, maxTrack: 2,
+    container, imageTargetSrc: target, maxTrack: 2, environmentDeviceId: camId,
     uiLoading: 'no', uiScanning: 'no', uiError: 'no',
     warmupTolerance: 3, missTolerance: 6,
     filterMinCF: 0.001, filterBeta: 50, // 降低 MindAR 本身的抖動
@@ -223,8 +226,9 @@ async function startAR() {
     await mindar.start();
   } catch (err) {
     console.error(err);
-    showCameraHelp();
-    session = { stop() { try { mindar.stop(); } catch (e) { /* 忽略 */ } renderer.setAnimationLoop(null); } };
+    container.innerHTML = '';
+    showCameraHelp(err || { name: (!mindar.video || !mindar.video.srcObject) ? 'NotReadableError' : 'ARStartError' });
+    session = { stop() { try { mindar.stop(); } catch (e) { /* 忽略 */ } renderer.setAnimationLoop(null); container.innerHTML = ''; } };
     return;
   }
   setStatus('把方塊對準鏡頭 📦');
@@ -329,8 +333,27 @@ function composite(mindar) {
   return cv;
 }
 
-// 相機打不開時的說明（手機常見原因）
-function showCameraHelp() {
+// 試開相機：先要後鏡頭，不行就任何鏡頭；成功後立刻關掉，交給 AR 引擎使用
+async function cameraCheck() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('no mediaDevices'), { name: 'NoMediaDevices' });
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } });
+  } catch (e) {
+    if (e && (e.name === 'OverconstrainedError' || e.name === 'NotFoundError' || e.name === 'NotReadableError')) {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+    } else throw e;
+  }
+  const track = stream.getVideoTracks()[0];
+  const id = track && track.getSettings ? track.getSettings().deviceId || null : null;
+  stream.getTracks().forEach((t) => t.stop());
+  await new Promise((r) => setTimeout(r, 300)); // 部分 Android 手機關閉後要稍等才能再開
+  return id;
+}
+
+// 相機打不開時的說明（依錯誤種類給不同建議）
+function showCameraHelp(err) {
+  const name = (err && err.name) || '';
   const isAndroid = /Android/i.test(navigator.userAgent);
   const inApp = /Line\/|FBAN|FBAV|Instagram|; wv\)/i.test(navigator.userAgent);
   const box = $('#status');
@@ -341,10 +364,20 @@ function showCameraHelp() {
   const tips = [];
   if (location.protocol !== 'https:' && location.hostname !== 'localhost') tips.push('網址必須是 https:// 開頭。');
   if (inApp) tips.push('你正在 App 內建的瀏覽器裡（例如 LINE、FB），這裡不能用相機。');
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    tips.push('這個網站的相機權限被封鎖了（之前按過「取消」或「封鎖」也會這樣）。請點網址列最左邊的圖示（⚙ 或 🔒）→「權限」→ 把「相機」改成「允許」，或按「重設權限」，再重新整理網頁。');
+  } else if (name === 'NotReadableError' || name === 'AbortError') {
+    tips.push('相機正被其他 App 使用中。請關掉相機、視訊通話、螢幕錄影、掃描 QR Code 等 App（也可以重新開機），再按「再試一次」。');
+  } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+    tips.push('找不到可以使用的鏡頭。');
+  } else if (name === 'ARStartError') {
+    tips.push('相機可以開，但 AR 引擎啟動失敗。請關掉其他分頁和 App 後重新整理；若仍不行，請換另一支手機或平板。');
+  }
   tips.push('如果出現「這個網站無法要求你授予權限」：請先關掉螢幕上的浮動視窗或泡泡（例如聊天泡泡、螢幕錄影、護眼濾鏡、懸浮球），再按「再試一次」。');
   tips.push('從其他 App（Gmail、LINE、Claude 等）點開的網頁，請按右上角「⋮」選「在 Chrome 中開啟」，或 iPhone 選「用 Safari 開啟」。');
   tips.push('到手機「設定 → 應用程式 → 瀏覽器 → 權限」確認相機是「允許」。');
   h.innerHTML = '<b>相機打不開，請試試看：</b>';
+  if (name) { const code = document.createElement('div'); code.style.cssText = 'opacity:.7;font-size:.8rem'; code.textContent = '錯誤代碼：' + name + (err && err.message ? '（' + String(err.message).slice(0, 80) + '）' : ''); h.appendChild(code); }
   const ol = document.createElement('ol'); ol.style.cssText = 'margin:8px 0 10px;padding-left:20px;text-align:left';
   tips.forEach((t) => { const li = document.createElement('li'); li.textContent = t; ol.appendChild(li); });
   h.appendChild(ol);
